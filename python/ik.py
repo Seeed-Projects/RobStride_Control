@@ -36,6 +36,9 @@ class Leg:
         self.leg_chain = Chain.from_urdf_file("./leg2Motor.urdf")
 
         
+    def estop(self, hip, knee):
+        hip.disable()
+        knee.disable()
 
     # accepts degrees, returns (bx, by, ax, ay) in inches
     def forward(self, theta1, theta2):
