@@ -1,8 +1,11 @@
 import math
 import time
 
+from ikpy.chain import Chain
+from ikpy.link import OriginLink, URDFLink
+
 # convention
-# x = forward/back, y = sideways, z = up/down, all in inches
+# x = sideways, y = forward and back, z = up/down, all in inches
 # theta0 = tilt, theta1 = hip, theta2 = knee, all in degrees
 # neutral: theta0 = 0, theta1 and theta2 about 45, foot at (0, 0, 0)
 
@@ -30,6 +33,10 @@ class Leg:
         self.foot_x = None
         self.foot_y = None
 
+        self.leg_chain = Chain.from_urdf_file("./leg2Motor.urdf")
+
+        
+
     # accepts degrees, returns (bx, by, ax, ay) in inches
     def forward(self, theta1, theta2):
 
@@ -42,47 +49,49 @@ class Leg:
         ay = by - BOTTOM_LINK * math.cos(theta2)
         return bx, by, ax, ay
 
-    # accepts (tx, ty) in inches, returns (theta1, theta2) in degrees
-    def inverse(self, tx, ty):
+    # accepts (ty, tz) in inches, returns (theta1, theta2) in degrees
+    def inverse(self, ty, tz):
 
-        d = math.sqrt(tx**2 + (PIVOT_Y - ty)**2)
+        d = math.sqrt(ty**2 + (PIVOT_Y - tz)**2)
         if d < MIN_REACH or d > MAX_REACH:
             print("can't go there")
             return None
 
-        beta = math.acos((TOP_LINK**2 - BOTTOM_LINK**2 + d**2) / (2 * TOP_LINK * d))
-        alpha = math.atan2(-tx, PIVOT_Y - ty)
+        ik_result = self.leg_chain.inverse_kinematics([0,ty,tz])
+        return ik_result[0], ik_result[1]
+        # beta = math.acos((TOP_LINK**2 - BOTTOM_LINK**2 + d**2) / (2 * TOP_LINK * d))
+        # alpha = math.atan2(-tx, PIVOT_Y - ty)
 
-        best = None
-        for side in [1, -1]:
-            theta1 = alpha + side * beta
-            bx = -TOP_LINK * math.sin(theta1)
-            by = PIVOT_Y - TOP_LINK * math.cos(theta1)
-            theta2 = math.atan2(tx - bx, by - ty)
-            theta1 = math.degrees(theta1)
-            theta2 = math.degrees(theta2)
+        # best = None
+        # for side in [1, -1]:
+        #     theta1 = alpha + side * beta
+        #     bx = -TOP_LINK * math.sin(theta1)
+        #     by = PIVOT_Y - TOP_LINK * math.cos(theta1)
+        #     theta2 = math.atan2(tx - bx, by - ty)
+        #     theta1 = math.degrees(theta1)
+        #     theta2 = math.degrees(theta2)
 
-            # no motors attached, nothing to check against
-            if self.hip is None:
-                return theta1, theta2
+        #     # no motors attached, nothing to check against
+        #     if self.hip is None:
+        #         return theta1, theta2
 
-            # the knee motor turns by the bend, theta1 + theta2
-            theta1 = self.hip.fit_in_range(theta1)
-            if theta1 is None:
-                continue
-            bend = self.knee.fit_in_range(theta1 + theta2)
-            if bend is None:
-                continue
-            theta2 = bend - theta1
+        #     # the knee motor turns by the bend, theta1 + theta2
+        #     theta1 = self.hip.fit_in_range(theta1)
+        #     if theta1 is None:
+        #         continue
+        #     bend = self.knee.fit_in_range(theta1 + theta2)
+        #     if bend is None:
+        #         continue
+        #     theta2 = bend - theta1
 
-            change = abs(theta1 - self.hip.ik_angle) + abs(bend - self.knee.ik_angle)
-            if best is None or change < best[0]:
-                best = (change, theta1, theta2)
+        #     change = abs(theta1 - self.hip.ik_angle) + abs(bend - self.knee.ik_angle)
+        #     if best is None or change < best[0]:
+        #         best = (change, theta1, theta2)
 
-        if best is None:
-            print("can't go there")
-            return None
-        return best[1], best[2]
+        # if best is None:
+        #     print("can't go there")
+        #     return None
+        # return best[1], best[2]
 
     def calibrate(self):
         self.hip.calibrate()
