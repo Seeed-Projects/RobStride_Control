@@ -203,7 +203,10 @@ class RobstrideBus:
         data = struct.pack("<HH", param_id, 0x00) + value_buffer
 
         self.transmit(CommunicationType.WRITE_PARAMETER, self.host_id, device_id, data)
-        self.receive_status_frame(motor)
+        try:
+            self.receive_status_frame(motor)
+        except AssertionError as e:
+            print(f"Ignorring error: {e}")
 
     # RobstrideMethods
 
