@@ -9,8 +9,8 @@ import constants
 if __name__ == "__main__":
     bus = RobstrideBus("can0", {})
     bus.connect()
-    hip = Motor(bus, "hip", HIP_CAN_ID, HIP_BOOT_ENCODER, HIP_BOOT_IK_ANGLE, HIP_DIRECTION, HIP_MIN_IK_ANGLE, HIP_MAX_IK_ANGLE)
-    knee = Motor(bus, "knee", KNEE_CAN_ID, KNEE_BOOT_ENCODER, KNEE_BOOT_IK_ANGLE, KNEE_DIRECTION, KNEE_MIN_IK_ANGLE, KNEE_MAX_IK_ANGLE)
+    hip = Motor(bus, "hip", constants.HIP_CAN_ID, constants.HIP_BOOT_ENCODER, constants.HIP_BOOT_IK_ANGLE, constants.HIP_DIRECTION, constants.HIP_MIN_IK_ANGLE, constants.HIP_MAX_IK_ANGLE)
+    knee = Motor(bus, "knee", constants.KNEE_CAN_ID, constants.KNEE_BOOT_ENCODER, constants.KNEE_BOOT_IK_ANGLE, constants.KNEE_DIRECTION, constants.KNEE_MIN_IK_ANGLE, constants.KNEE_MAX_IK_ANGLE)
     leg = Leg(hip, knee)
 
     # hip hanging straight down, knee folded on its hard stop
@@ -26,13 +26,13 @@ if __name__ == "__main__":
     try:
         # first move from the folded boot pose
         hip.phase = knee.phase = "start"
-        leg.smooth_move_to(0, 0, constants.SPEED=2)
-        leg.smooth_move_to(0, constants.STAND_Y, constants.SPEED=constants.constants.SPEED)
+        leg.smooth_move_to(0, 0, speed=2)
+        leg.smooth_move_to(0, constants.STAND_Y, speed=constants.SPEED)
         input("foot on the ground, press enter to hop")
 
         # 1. crouch, then hold it, sending the same target so the log keeps recording
         hip.phase = knee.phase = "crouch"
-        leg.smooth_move_to(0, constants.CROUCH_Y, constants.SPEED=2)
+        leg.smooth_move_to(0, constants.CROUCH_Y, speed=2)
         end = time.time() + 0.5
         while time.time() < end:
             leg.move_to(0, constants.CROUCH_Y)
@@ -65,14 +65,14 @@ if __name__ == "__main__":
         target1, target2 = leg.inverse(0, constants.LAND_Y)
         end = time.time() + 1
         while time.time() < end:
-            hip.move_to_ik_angle(target1, kp=LAND_KP, kd=LAND_KD)
-            knee.move_to_ik_angle(target1 + target2, kp=LAND_KP, kd=LAND_KD)
+            hip.move_to_ik_angle(target1, kp=constants.LAND_KP, kd=constants.LAND_KD)
+            knee.move_to_ik_angle(target1 + target2, kp=constants.LAND_KP, kd=constants.LAND_KD)
         leg.foot_x = 0
         leg.foot_y = constants.LAND_Y
 
         # 4. stand back up
         hip.phase = knee.phase = "stand"
-        leg.smooth_move_to(0, constants.STAND_Y, constants.SPEED=constants.SPEED)
+        leg.smooth_move_to(0, constants.STAND_Y, speed=constants.SPEED)
         time.sleep(0.5)
     finally:
         # a motor that dropped off the bus can't answer the disable, carry on so the log still gets written
@@ -86,8 +86,8 @@ if __name__ == "__main__":
         rows = [("hip",) + row for row in hip.log] + [("knee",) + row for row in knee.log]
         rows.sort(key=lambda row: row[1])
         with open("hop_log.txt", "w") as f:
-            f.write("constants.HOP_FORCE " + str(constants.HOP_FORCE) + " constants.PUSH_KP " + str(constants.PUSH_KP) + " constants.LAND_Y " + str(constants.LAND_Y) + " LAND_KP " + str(LAND_KP) + " LAND_KD " + str(LAND_KD) + " TORQUE_LIMIT " + str(TORQUE_LIMIT)
-                    + " MIT_KP " + str(MIT_KP) + " MIT_KD " + str(MIT_KD) + "\n")
+            f.write("constants.HOP_FORCE " + str(constants.HOP_FORCE) + " constants.PUSH_KP " + str(constants.PUSH_KP) + " constants.LAND_Y " + str(constants.LAND_Y) + " LAND_KP " + str(constants.LAND_KP) + " LAND_KD " + str(constants.LAND_KD) + " TORQUE_LIMIT " + str(constants.TORQUE_LIMIT)
+                    + " MIT_KP " + str(constants.MIT_KP) + " MIT_KD " + str(constants.MIT_KD) + "\n")
             f.write("# angles in IK degrees (knee = bend), constants.SPEED in IK deg/s, torque in Nm along the IK angle, current in A, volts = supply, current and volts are 0 during the push (not read, keeps the push fast)\n")
             f.write("motor\tt\tphase\ttarget\tkp\tkd\ttorque_sent\tangle\tconstants.SPEED\ttorque_measured\tcurrent\tvolts\n")
             for motor, t, phase, target, kp, kd, torque, angle, constants.SPEED, measured, current, volts in rows:

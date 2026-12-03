@@ -56,9 +56,9 @@ class Motor:
 
     def enable(self):
         self.bus.write(self.name, ParameterType.MODE, 0)
-        self.bus.write(self.name, ParameterType.TORQUE_LIMIT, TORQUE_LIMIT)
-        self.bus.write(self.name, ParameterType.CURRENT_KP, CURRENT_KP)
-        self.bus.write(self.name, ParameterType.CURRENT_FILTER_GAIN, CURRENT_FILTER_GAIN)
+        self.bus.write(self.name, ParameterType.TORQUE_LIMIT, constants.TORQUE_LIMIT)
+        self.bus.write(self.name, ParameterType.CURRENT_KP, constants.CURRENT_KP)
+        self.bus.write(self.name, ParameterType.CURRENT_FILTER_GAIN, constants.CURRENT_FILTER_GAIN)
         self.bus.enable(self.name)
         # hold where it is right now, so it doesn't jump to an old target the moment it turns on
         self.ik_angle = self.get_ik_angle()
