@@ -4,38 +4,8 @@ import time
 
 from robstride_dynamics import RobstrideBus, ParameterType, CommunicationType
 from robstride_dynamics import Motor as BusMotor
+import constants
 
-# all degrees
-BAND = 360 / 7.75
-SAFETY_MARGIN = 5
-
-# Nm
-TORQUE_LIMIT = 10
-
-# MIT gains, motor units: kp in Nm/rad, kd in Nm per rad/s
-MIT_KP = 40
-MIT_KD = 1.5
-
-CURRENT_KP = 0.125
-CURRENT_FILTER_GAIN = 0.1
-
-# position mode (CSP) top speed, degrees/s
-# CSP_SPEED_LIMIT = 360
-
-KNEE_CAN_ID = 1
-KNEE_BOOT_ENCODER = -12.56    # after tensioning the belt more
-KNEE_BOOT_IK_ANGLE = 154.55
-KNEE_DIRECTION = -1
-KNEE_MIN_IK_ANGLE = -135.45   
-# hard stop is at 154.55, this puts the safe max 2 past it so it can press into the stop
-KNEE_MAX_IK_ANGLE = 154.55 + SAFETY_MARGIN + 2
-
-HIP_CAN_ID = 2
-HIP_BOOT_ENCODER = -20.654
-HIP_BOOT_IK_ANGLE = 0
-HIP_DIRECTION = 1
-HIP_MIN_IK_ANGLE = -97
-HIP_MAX_IK_ANGLE = 178
 
 class Motor:
     def __init__(self, bus, name, can_id, boot_encoder, boot_ik_angle, direction, min_ik_angle, max_ik_angle, model="rs-01"):
@@ -48,8 +18,8 @@ class Motor:
         self.direction = direction
         self.min_ik_angle = min_ik_angle
         self.max_ik_angle = max_ik_angle
-        self.safe_min_ik_angle = min_ik_angle + SAFETY_MARGIN
-        self.safe_max_ik_angle = max_ik_angle - SAFETY_MARGIN
+        self.safe_min_ik_angle = min_ik_angle + constants.SAFETY_MARGIN
+        self.safe_max_ik_angle = max_ik_angle - constants.SAFETY_MARGIN
 
         # last known IK angle of this joint
         self.ik_angle = None
@@ -73,7 +43,7 @@ class Motor:
 
     def fit_in_range(self, ik_angle):
         for turn in (0, 360, -360):
-            if self.min_ik_angle - SAFETY_MARGIN <= ik_angle + turn <= self.max_ik_angle + SAFETY_MARGIN:
+            if self.min_ik_angle - constants.SAFETY_MARGIN <= ik_angle + turn <= self.max_ik_angle + constants.SAFETY_MARGIN:
                 return ik_angle + turn
         return None
 
@@ -102,7 +72,7 @@ class Motor:
         return self.ik_angle
 
     # MIT mode: spring toward the target with kp, kd, plus torque in Nm, returns where the joint is right now
-    def move_to_ik_angle(self, target_ik_angle, kp=MIT_KP, kd=MIT_KD, torque=0):
+    def move_to_ik_angle(self, target_ik_angle, kp=constants.MIT_KP, kd=constants.MIT_KD, torque=0):
         # clamp to the safe range, but if the joint is already past it (knee on its hard stop at boot)
         # let it stay where it is instead of snapping inside all at once
         low = min(self.safe_min_ik_angle, self.ik_angle)
