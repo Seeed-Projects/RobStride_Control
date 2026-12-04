@@ -5,9 +5,14 @@ from ikpy.chain import Chain
 from ikpy.link import OriginLink, URDFLink
 import constants
 
+from motors import Motor
+
 
 class Leg:
-    def __init__(self, hip, knee):
+    """
+    Defines a Leg, consisting of a `hip` Motor and a `knee` Motor.
+    """
+    def __init__(self, hip: Motor, knee: Motor):
         self.hip = hip
         self.knee = knee
 
@@ -18,12 +23,19 @@ class Leg:
         self.leg_chain = Chain.from_urdf_file("./leg2Motor.urdf")
 
         
-    def estop(self, hip, knee):
-        hip.disable()
-        knee.disable()
+    def estop(self):
+        """
+        Disables all motors in this Leg.
+        """
+        self.hip.disable()
+        self.knee.disable()
 
     # accepts degrees, returns (bx, by, ax, ay) in inches
     def forward(self, theta1, theta2):
+        """
+        Returns the x, y position of the leg based on the motor angles.
+        """
+        # TODO: Make this use ikpy
 
         theta1 = math.radians(theta1)
         theta2 = math.radians(theta2)
@@ -36,6 +48,9 @@ class Leg:
 
     # accepts (ty, tz) in inches, returns (theta1, theta2) in degrees
     def inverse(self, ty, tz):
+        """
+        Returns the angle each motor should be at to move the leg to the given (y,z) position.
+        """
 
         d = math.sqrt(ty**2 + (constants.PIVOT_Y - tz)**2)
         if d < constants.MIN_REACH or d > constants.MAX_REACH:
@@ -79,6 +94,9 @@ class Leg:
         # return best[1], best[2]
 
     def calibrate(self):
+        """
+        Runs :func:`Motor.calibrate` on each motor, then runs :func:`forward` to write the leg's position to :attr:`foot_x` and :attr:`foot_y`.
+        """
         self.hip.calibrate()
         self.knee.calibrate()
 
@@ -86,21 +104,26 @@ class Leg:
         bx, by, self.foot_x, self.foot_y = self.forward(theta1, theta2)
 
     def enable(self):
+        """Runs :func:`Motor.enable` on each motor."""
         self.hip.enable()
         self.knee.enable()
 
     def disable(self):
+        """Runs :func:`Motor.disable` on each motor."""
         self.hip.disable()
         self.knee.disable()
 
     def get_angles(self):
+        """Returns the angle of each motor based on each motor's :attr:`Motor.ik_angle`"""
         theta1 = self.hip.get_ik_angle()
         knee = self.knee.get_ik_angle()
         return theta1, knee - theta1
 
-    # accepts degrees and the push the foot makes on the ground in newtons,
-    # returns (hip, knee) motor torques in Nm, knee motor turns by the bend so it's theta1 + theta2
     def foot_force_to_torque(self, theta1, theta2, fx, fy):
+        """
+        accepts degrees and the push the foot makes on the ground in newtons,
+        returns (hip, knee) motor torques in Nm, knee motor turns by the bend so it's theta1 + theta2
+        """
         theta1 = math.radians(theta1)
         theta2 = math.radians(theta2)
 
@@ -111,8 +134,8 @@ class Leg:
         knee_torque = fx * constants.BOTTOM_LINK_m * math.cos(theta2) + fy * constants.BOTTOM_LINK_m * math.sin(theta2)
         return hip_torque, knee_torque
 
-    # position mode: accepts inches, returns the target (theta1, theta2) in degrees
     def move_to(self, tx, ty):
+        """position mode: accepts inches, returns the target (theta1, theta2) in degrees"""
         angles = self.inverse(tx, ty)
         if angles is None:
             return None
@@ -124,8 +147,8 @@ class Leg:
         self.foot_y = ty
         return theta1, theta2
 
-    # position mode: straight line (tx, ty) at speed inches/s
     def smooth_move_to(self, tx, ty, speed=5):
+        """position mode: straight line (tx, ty) at speed inches/s"""
         start_x = self.foot_x
         start_y = self.foot_y
 

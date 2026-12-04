@@ -8,7 +8,8 @@ import constants
 
 
 class Motor:
-    def __init__(self, bus, name, can_id, boot_encoder, boot_ik_angle, direction, min_ik_angle, max_ik_angle, model="rs-01"):
+    """Defines a single motor on a given :class:`RobstrideBus`"""
+    def __init__(self, bus: RobstrideBus, name:str, can_id:int, boot_encoder, boot_ik_angle, direction, min_ik_angle, max_ik_angle, model:str="rs-01"):
         self.bus = bus
         self.name = name
         self.can_id = can_id
@@ -51,6 +52,7 @@ class Motor:
         return math.degrees(self.bus.read(self.name, ParameterType.MECHANICAL_POSITION))
 
     def calibrate(self):
+        """Reads the motor's encoder and saves its :attr:`ik_angle`"""
         encoder = self.read_encoder()
         self.ik_angle = self.encoder_to_ik_angle(encoder)
 

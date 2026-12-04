@@ -203,10 +203,7 @@ class RobstrideBus:
         data = struct.pack("<HH", param_id, 0x00) + value_buffer
 
         self.transmit(CommunicationType.WRITE_PARAMETER, self.host_id, device_id, data)
-        try:
-            self.receive_status_frame(motor)
-        except AssertionError as e:
-            print(f"Ignorring error: {e}")
+        self.receive_status_frame(motor)
 
     # RobstrideMethods
 
@@ -322,6 +319,10 @@ class RobstrideBus:
         if device_id != self.motors[motor].id:
             print(f"WARNING: Invalid device ID, got {device_id}, expected {self.motors[motor].id}")
 
+        if communication_type == 17 or communication_type == 18:
+            print(f"when running receive_status_frame got comm type {communication_type}")
+            return
+        
         assert (
             (communication_type in [CommunicationType.OPERATION_STATUS, CommunicationType.FAULT_REPORT])
         ), f"Invalid communication type, got {communication_type}"
