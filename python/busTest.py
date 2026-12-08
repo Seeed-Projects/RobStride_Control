@@ -1,6 +1,6 @@
 from robstride_dynamics import RobstrideBus, Motor
 
-
+"""Detects what motors are on can0"""
 
 bus = RobstrideBus("can0",{
     "hip": Motor(1,"rs-01"),

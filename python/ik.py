@@ -31,9 +31,14 @@ class Leg:
         self.knee.disable()
 
     # accepts degrees, returns (bx, by, ax, ay) in inches
-    def forward(self, theta1, theta2):
+    def forward(self, theta1: float, theta2: float) -> tuple[float, float, float, float]:
         """
-        Returns the x, y position of the leg based on the motor angles.
+        Returns the x, y position each motor the leg based on the motor angles.
+        Args:
+            theta1: the angle of the hip motor
+            theta2: the angle of the knee motor
+        Returns:
+            four floats; x and y coordinates of the knee (b) and the foot (a)
         """
         # TODO: Make this use ikpy
 
@@ -47,7 +52,7 @@ class Leg:
         return bx, by, ax, ay
 
     # accepts (ty, tz) in inches, returns (theta1, theta2) in degrees
-    def inverse(self, ty, tz):
+    def inverse(self, ty: float, tz: float):
         """
         Returns the angle each motor should be at to move the leg to the given (y,z) position.
         """
@@ -119,10 +124,12 @@ class Leg:
         knee = self.knee.get_ik_angle()
         return theta1, knee - theta1
 
-    def foot_force_to_torque(self, theta1, theta2, fx, fy):
+    def foot_force_to_torque(self, theta1: float, theta2: float, fx: float, fy: float):
         """
         accepts degrees and the push the foot makes on the ground in newtons,
         returns (hip, knee) motor torques in Nm, knee motor turns by the bend so it's theta1 + theta2
+
+        #TODO: Write a good docstring that actually explains what this does
         """
         theta1 = math.radians(theta1)
         theta2 = math.radians(theta2)
@@ -134,8 +141,15 @@ class Leg:
         knee_torque = fx * constants.BOTTOM_LINK_m * math.cos(theta2) + fy * constants.BOTTOM_LINK_m * math.sin(theta2)
         return hip_torque, knee_torque
 
-    def move_to(self, tx, ty):
-        """position mode: accepts inches, returns the target (theta1, theta2) in degrees"""
+    def move_to(self, tx: float, ty: float) -> tuple[float, float]:
+        """
+        Uses inverse kinematics to move the leg to a given (x,y) position (aka (y,z))
+        Args:
+            tx: the x coordinate; forward and backwards
+            ty: the y coordinate; up and down
+        Returns:
+            the inverse kinematics angle of the hip and the knee
+        """
         angles = self.inverse(tx, ty)
         if angles is None:
             return None
@@ -147,8 +161,16 @@ class Leg:
         self.foot_y = ty
         return theta1, theta2
 
-    def smooth_move_to(self, tx, ty, speed=5):
-        """position mode: straight line (tx, ty) at speed inches/s"""
+    def smooth_move_to(self, tx: float, ty: float, speed:float=5):
+        """
+        Smoothly moves the leg to a given position over a given time in seconds (TODO: Check if its actually seconds)
+        Args:
+            tx: the x coordinate; forward and backwards
+            ty: the y coordinate; up and down
+            speed: the time it takes to move to the given position
+        Returns:
+            tx and ty
+        """
         start_x = self.foot_x
         start_y = self.foot_y
 

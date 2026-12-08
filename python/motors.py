@@ -74,7 +74,10 @@ class Motor:
         return self.ik_angle
 
     # MIT mode: spring toward the target with kp, kd, plus torque in Nm, returns where the joint is right now
-    def move_to_ik_angle(self, target_ik_angle, kp=constants.MIT_KP, kd=constants.MIT_KD, torque=0):
+    def move_to_ik_angle(self, target_ik_angle: float, kp:float=constants.MIT_KP, kd:float=constants.MIT_KD, torque:float=0):
+        """
+        Uses MIT mode to move the motor to an angle in the inverse kinematics space. 
+        """
         # clamp to the safe range, but if the joint is already past it (knee on its hard stop at boot)
         # let it stay where it is instead of snapping inside all at once
         low = min(self.safe_min_ik_angle, self.ik_angle)
