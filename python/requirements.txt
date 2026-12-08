@@ -22,3 +22,4 @@ tqdm==4.70.1
 typing_extensions==4.16.0
 tzdata==2026.6
 wrapt==1.17.3
+gpiozero==2.0.1
